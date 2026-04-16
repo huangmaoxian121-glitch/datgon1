@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>回声马戏团 · 春雨治愈版</title>
+    <style>
+        /* 治愈系马卡龙配色 */
+        :root { 
+            --primary: #A8E6CF; /* 薄荷绿 */
+            --warm: #FFD3B6;    /* 蜜桃粉 */
+            --accent: #FFAAA5;  /* 珊瑚红 */
+            --glass: rgba(255, 255, 255, 0.85); 
+            --text: #6B7A8F;    /* 柔和灰蓝 */
+        }
+        
+        * { box-sizing: border-box; }
+        
+        body { 
+            background: linear-gradient(135deg, #E0F7FA 0%, #E8F5E9 100%);
+            font-family: "Nunito", "Microsoft YaHei", sans-serif; margin: 0; 
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden;
+        }
+
+        .bubble-bg {
+            position: absolute; background: white; border-radius: 50%; opacity: 0.3;
+            animation: floatUp 8s infinite ease-in;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0); opacity: 0.5; }
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+        }
+
+        #app { 
+            background: var(--glass); backdrop-filter: blur(20px);
+            width: 95%; max-width: 480px; height: 88vh; padding: 30px; 
+            border-radius: 40px; border: 4px solid white; box-shadow: 0 15px 35px rgba(168,230,207,0.4);
+            display: flex; flex-direction: column; position: relative; z-index: 10;
+        }
+
+        .hidden { display: none !important; }
+        h1 { color: #FFAAA5; text-align: center; font-size: 26px; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px;}
+        p { color: var(--text); text-align: center; font-size: 14px; line-height: 1.6; }
+
+        /* 选项按钮 */
+        .option-btn { 
+            display: block; width: 100%; padding: 16px; margin: 12px 0; 
+            background: white; border: 2px solid #E0F7FA; border-radius: 25px; 
+            cursor: pointer; font-size: 15px; color: var(--text); text-align: left;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+        .option-btn:hover { 
+            border-color: var(--primary); background: #F2FFF9; 
+            transform: translateY(-3px); box-shadow: 0 8px 15px rgba(168,230,207,0.3);
+        }
+        .option-btn:active { transform: scale(0.95); }
+
+        /* 录音间卡片设计 */
+        #ktv-screen { flex: 1; overflow-y: auto; padding: 5px; margin: 10px 0; }
+        .line-card {
+            background: white; margin-bottom: 12px; padding: 15px; border-radius: 25px;
+            cursor: pointer; position: relative; border: 2px solid transparent;
+            transition: all 0.4s ease;
+        }
+        .line-card.active-role { border-color: var(--warm); background: #FFF9F5; }
+        .line-card.recording { border-color: var(--accent); animation: pulse 1.5s infinite; }
+        .line-card.recorded { background: #F0FFF4; border-color: var(--primary); }
+        
+        /* 正在播放时的卡片高亮特效 */
+        .line-card.playing {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(168,230,207,0.6);
+            border-color: var(--primary);
+            z-index: 5;
+        }
+
+        .line-text { font-size: 15px; color: #555; line-height: 1.6; }
+        .btn-play-back { 
+            background: var(--primary); color: #2C3E50; border: none; padding: 6px 15px; 
+            border-radius: 15px; font-size: 12px; margin-top: 10px; cursor: pointer; font-weight: bold;
+        }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 170, 165, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(255, 170, 165, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 170, 165, 0); } }
+        
+        .btn-main { 
+            background: var(--accent); color: white; border: none; padding: 14px 25px; 
+            border-radius: 30px; cursor: pointer; font-weight: bold; width: 100%; font-size: 16px;
+            transition: 0.3s; box-shadow: 0 5px 15px rgba(255,170,165,0.3);
+        }
+        .btn-main:hover { transform: translateY(-2px); background: #FF9B96; }
+        
+        /* 播放全部按钮专属样式 */
+        .btn-play-all {
+            background: linear-gradient(135deg, var(--primary), #81ecec);
+            color: #2D3436; font-size: 16px; margin-top: 10px; box-shadow: 0 5px 15px rgba(168,230,207,0.5);
+        }
+
+        .role-switcher { display: flex; gap: 10px; margin-bottom: 10px; }
+        .role-btn { flex: 1; padding: 10px; border: 2px solid #EEE; border-radius: 20px; cursor: pointer; text-align: center; font-size: 14px; color: #888; transition: 0.3s;}
+        .role-btn.active { border-color: var(--warm); background: var(--warm); color: #D35400; font-weight: bold; }
+
+        .click-sparkle {
+            position: fixed; pointer-events: none; font-size: 20px;
+            animation: floatUpFade 0.8s ease-out forwards; z-index: 9999;
+        }
+        @keyframes floatUpFade {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-40px) scale(1.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-elements"></div>
+
+    <audio id="bgm" loop preload="auto" src="https://cdn.pixabay.com/download/audio/2022/05/16/audio_fbc98239d6.mp3"></audio>
+    <audio id="click-sound" preload="auto" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+
+    <div id="app">
+        <div id="view-start">
+            <div style="font-size: 65px; text-align: center; margin: 30px 0 10px 0; animation: floatUp 3s infinite alternate ease-in-out;">🌱</div>
+            <h1>回声马戏团</h1>
+            <p>下雨天，适合躲在小帐篷里<br>给心里的情绪小怪兽配个音</p>
+            <button class="btn-main" style="margin-top: 40px;" onclick="initApp()">钻进小帐篷</button>
+        </div>
+
+        <div id="view-quiz" class="hidden">
+            <div id="progress" style="height:8px; background:#F0F0F0; border-radius:10px; margin-bottom:20px;">
+                <div id="progress-fill" style="width:0%; height:100%; background:var(--primary); border-radius:10px; transition: 0.5s ease-out;"></div>
+            </div>
+            <h2 id="q-title" style="color: var(--text); font-size: 17px; text-align: center; min-height: 50px;"></h2>
+            <div id="options-container"></div>
+        </div>
+
+        <div id="view-result" class="hidden">
+            <div id="m-icon" style="font-size: 80px; text-align: center; margin-top: 20px;"></div>
+            <h2 id="m-name" style="color: var(--accent); text-align: center; margin: 10px;"></h2>
+            <p id="m-desc" style="text-align: center; font-size: 14px; padding: 0 15px; color: #888;"></p>
+            <button class="btn-main" style="margin-top: 30px; background: var(--primary); color: #333;" onclick="goToRecording()">前往专属录音棚 🎙️</button>
+        </div>
+
+        <div id="view-recording" class="hidden" style="height: 100%; display: flex; flex-direction: column;">
+            <p style="text-align:center; font-size:12px; color:#888; margin: 0 0 10px 0;">✨ 点哪句，录哪句。点击“听听看”可单句回放</p>
+            <div class="role-switcher">
+                <div id="btn-roleA" class="role-btn active" onclick="switchRole('A')">我是角色 A</div>
+                <div id="btn-roleB" class="role-btn" onclick="switchRole('B')">我是角色 B</div>
+            </div>
+            
+            <div id="ktv-screen"></div>
+            
+            <div id="play-all-container" class="hidden" style="margin-top: 5px;">
+                <button class="btn-main btn-play-all" onclick="playAllRecordings()">🎬 播放我的完整回声</button>
+            </div>
+            
+            <button class="btn-main" style="background: #EEE; color: #888; padding:12px; margin-top: 10px;" onclick="location.reload()">再玩一次 ↺</button>
+        </div>
+    </div>
+
+<script>
+// 背景泡泡生成
+const bgContainer = document.getElementById('bg-elements');
+for(let i=0; i<10; i++) {
+    let bubble = document.createElement('div');
+    bubble.className = 'bubble-bg';
+    bubble.style.width = Math.random() * 40 + 10 + 'px';
+    bubble.style.height = bubble.style.width;
+    bubble.style.left = Math.random() * 100 + 'vw';
+    bubble.style.animationDuration = Math.random() * 5 + 5 + 's';
+    bubble.style.animationDelay = Math.random() * 5 + 's';
+    bgContainer.appendChild(bubble);
+}
+
+// 剧本与匹配数据
+const quizData = [
+    { q: "Q1 · 路过零食摊，你想吃点什么？", opts: [{t: "🔥 辣到冒烟的爆炸糖", v: "Ang"}, {t: "🍬 软乎乎的云朵棉花糖", v: "Dep"}, {t: "🥒 酸掉牙的跳跳糖", v: "Anx"}, {t: "🍚 没什么味道的白米饭团", v: "Av"}] },
+    { q: "Q2 · 遇到一只会说话的气球，你会？", opts: [{t: "📢 抢过喇叭大喊大叫", v: "Per"}, {t: "😴 打个哈欠说“好困哦”", v: "Dep"}, {t: "💢 骂一句“真烦人”", v: "Ang"}, {t: "🎤 唱句跑调的歌逗它", v: "Stable"}] },
+    { q: "Q3 · 游乐园里，你想戴哪个面具？", opts: [{t: "👑 闪闪发光的大明星", v: "Per"}, {t: "😢 嘴角带泪的流浪小丑", v: "Dep"}, {t: "😤 看起来“超凶”的怪兽", v: "Ang"}, {t: "😐 没有表情的隐形人", v: "Av"}] },
+    { q: "Q4 · 神奇饮料机吐出的水，闻起来像？", opts: [{t: "🌶️ 刺激的辣椒油", v: "Ang"}, {t: "🧂 苦涩的海水", v: "Dep"}, {t: "🍬 甜到发腻的奶油", v: "Per"}, {t: "💧 干净的白开水", v: "Av"}] },
+    { q: "Q5 · 最近如果发动态，你的风格是？", opts: [{t: "🔥 必须配美美的自拍", v: "Per"}, {t: "🌙 什么都不想发", v: "Dep"}, {t: "😤 狠狠吐槽不开心的事情", v: "Ang"}, {t: "🐱 拍拍路边的小猫小狗", v: "Av"}] },
+    { q: "Q6 · 如果你是演员，你想拿哪个剧本？", opts: [{t: "🦸 “我是超人，但我快累坏了”", v: "Per"}, {t: "😢 “我没事的，真的没关系”", v: "Dep"}, {t: "😠 “离我远点，别管我！”", v: "Ang"}, {t: "🧘 “嗯……随便，都可以……”", v: "Av"}] },
+    { q: "Q7 · 准备好见见你的专属小怪兽了吗？", opts: [{t: "🎤 好耶！我还要给它配音！", v: "Anx"}, {t: "👀 让我悄悄看一眼就好", v: "Anx"}, {t: "😅 呃……我有点害怕", v: "Av"}] }
+];
+
+const monsterMap = {
+    Ang: { n: "喷火噗噗 🔥", i: "🦖", d: "生气也是一种超能力呀！心里有火苗，就大声喊出来，噗噗陪你。" },
+    Dep: { n: "雨滴小丑 🎭", i: "🤡", d: "每天都笑是不是很累？今天允许你不努力，在小帐篷里躲一会儿雨吧。" },
+    Anx: { n: "雾雾蜗牛 🌫️", i: "🐌", d: "脑袋里装着十万个“怎么办”。别怕，慢吞吞地走，也一定能到达。" },
+    Per: { n: "闪光河豚 🐡", i: "🐡", d: "一直鼓着肚子假装很厉害，其实戳一下就软了。做自己就很可爱哦！" },
+    Av: { n: "透明果冻 🍮", i: "🍮", d: "想把自己藏起来，变成一块透明的果冻。没关系，我们在暗中保护你。" },
+    Stable: { n: "平静树懒 🦥", i: "🦥", d: "世界奇奇怪怪，但你可可爱爱。你的内心就像树懒一样，超级安稳。" }
+};
+
+const scriptData = {
+    Anx: { title: "《自动售货机》", lines: [{r:"A", t:"（拍机器）又卡住了。"}, {r:"B", t:"你买的什么？"}, {r:"A", t:"可乐。第三罐了。"}, {r:"B", t:"已经有两罐了，为什么还买？"}, {r:"A", t:"因为它写着“有货”。"}, {r:"B", t:"你这是在测试机器，不是口渴呀。"}] },
+    Dep: { title: "《阳台上的椅子》", lines: [{r:"B", t:"我把椅子搬出来了。"}, {r:"A", t:"不想动。"}, {r:"B", t:"阳台有两把椅子了，就等你。"}, {r:"A", t:"外面好亮。"}, {r:"B", t:"嗯，晒晒太阳吧。"}] },
+    Ang: { title: "《茶水间》", lines: [{r:"B", t:"水龙头惹你了？"}, {r:"A", t:"没谁。就是……烦。"}, {r:"B", t:"喝点甜的。别总憋着。"}, {r:"A", t: "（大喊）你是不是觉得我好欺负！！"}] },
+    Per: { title: "《深夜面包店》", lines: [{r:"A", t:"还有面包吗？"}, {r:"B", t:"有刚出炉的吐司。"}, {r:"A", t:"白天要一直笑，晚上不用。"}, {r:"B", t:"其实你假笑的样子，一点都不好看。"}] },
+    Av: { title: "《电梯邻居》", lines: [{r:"B", t:"又加班？"}, {r:"A", t:"我平时走楼梯的。"}, {r:"B", t:"今天为什么坐电梯了？"}, {r:"A", t:"太累了。结果……偏偏遇到了你。"}] }
+};
+
+// 状态管理
+let currentQ = 0;
+let userScores = { Anx:0, Dep:0, Ang:0, Per:0, Av:0, Stable:0 };
+let matchedType = 'Anx';
+let userRole = 'A';
+let mediaRecorder;
+let isRecording = false;
+let isPlayingAll = false; // 播放全部状态锁
+let recordings = {};
+
+function createSparkle(e) {
+    const sparkles = ['💧', '✨', '🫧'];
+    const el = document.createElement('div');
+    el.className = 'click-sparkle';
+    el.innerText = sparkles[Math.floor(Math.random() * sparkles.length)];
+    el.style.left = (e.clientX - 10) + 'px';
+    el.style.top = (e.clientY - 10) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+}
+
+function initApp() {
+    const bgm = document.getElementById('bgm');
+    bgm.volume = 0.6; 
+    bgm.play();
+    document.getElementById('view-start').classList.add('hidden');
+    document.getElementById('view-quiz').classList.remove('hidden');
+    showQuestion();
+}
+
+function showQuestion() {
+    if (currentQ >= quizData.length) return calculateResult();
+    document.getElementById('progress-fill').style.width = ((currentQ+1)/quizData.length*100) + "%";
+    const data = quizData[currentQ];
+    document.getElementById('q-title').innerText = data.q;
+    const container = document.getElementById('options-container');
+    container.innerHTML = "";
+    
+    data.opts.forEach(o => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = o.t;
+        btn.onclick = (e) => {
+            document.getElementById('click-sound').currentTime=0;
+            document.getElementById('click-sound').play();
+            createSparkle(e);
+            if(userScores[o.v] !== undefined) userScores[o.v]++;
+            currentQ++;
+            setTimeout(showQuestion, 250);
+        };
+        container.appendChild(btn);
+    });
+}
+
+function calculateResult() {
+    document.getElementById('view-quiz').classList.add('hidden');
+    document.getElementById('view-result').classList.remove('hidden');
+    
+    let maxS = -1;
+    for(let k in userScores) if(userScores[k] > maxS) { maxS = userScores[k]; matchedType = k; }
+    if(maxS === 0) matchedType = 'Stable';
+
+    const mon = monsterMap[matchedType];
+    document.getElementById('m-icon').innerText = mon.i;
+    document.getElementById('m-name').innerText = mon.n;
+    document.getElementById('m-desc').innerText = mon.d;
+}
+
+function goToRecording() {
+    document.getElementById('view-result').classList.add('hidden');
+    document.getElementById('view-recording').classList.remove('hidden');
+    renderKTV();
+}
+
+function switchRole(r) {
+    userRole = r;
+    document.getElementById('btn-roleA').className = r === 'A' ? 'role-btn active' : 'role-btn';
+    document.getElementById('btn-roleB').className = r === 'B' ? 'role-btn active' : 'role-btn';
+    renderKTV();
+}
+
+function checkPlayAllButton() {
+    // 只要有一条录音，就显示“播放全部”按钮
+    if (Object.keys(recordings).length > 0) {
+        document.getElementById('play-all-container').classList.remove('hidden');
+    }
+}
+
+function renderKTV() {
+    const screen = document.getElementById('ktv-screen');
+    const script = scriptData[matchedType] || scriptData['Anx'];
+    screen.innerHTML = "";
+    script.lines.forEach((line, index) => {
+        const isUserLine = line.r === userRole;
+        const card = document.createElement('div');
+        card.className = `line-card ${isUserLine ? 'active-role' : ''} ${recordings[index] ? 'recorded' : ''}`;
+        card.id = `line-card-${index}`; // 增加 ID 方便连播时定位
+        
+        let html = `
+            <div style="font-size:12px; color:#FFAAA5; margin-bottom:5px; font-weight:bold;">角色 ${line.r} ${isUserLine ? '(点我录音)' : ''}</div>
+            <div class="line-text">${line.t}</div>
+        `;
+        
+        if (recordings[index]) {
+            html += `<button class="btn-play-back" onclick="playBack(${index}, event)">▶️ 听听看</button>`;
+        }
+        
+        card.innerHTML = html;
+        if (isUserLine) card.onclick = (e) => { createSparkle(e); handleRecord(index, card); }
+        screen.appendChild(card);
+    });
+    checkPlayAllButton();
+}
+
+async function handleRecord(idx, el) {
+    if (isPlayingAll) return; // 如果正在连播，禁止录音
+    const bgm = document.getElementById('bgm');
+    if (!isRecording) {
+        try {
+            bgm.volume = 0.1;
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            let chunks = [];
+            mediaRecorder.ondataavailable = e => chunks.push(e.data);
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'audio/mpeg' });
+                recordings[idx] = URL.createObjectURL(blob);
+                el.classList.remove('recording');
+                renderKTV(); 
+                bgm.volume = 0.6; 
+                isRecording = false;
+            };
+            mediaRecorder.start();
+            isRecording = true;
+            el.classList.add('recording');
+        } catch (e) { alert("要允许使用麦克风才能录音喔！"); bgm.volume = 0.6; }
+    } else {
+        mediaRecorder.stop();
+    }
+}
+
+function playBack(idx, e) {
+    e.stopPropagation(); 
+    if (isPlayingAll) return;
+    const audio = new Audio(recordings[idx]);
+    audio.play();
+}
+
+// 🌟 核心新功能：一键连播所有录音
+async function playAllRecordings() {
+    if (isPlayingAll) return;
+    isPlayingAll = true;
+    
+    const bgm = document.getElementById('bgm');
+    bgm.volume = 0.2; // 播放时稍微调低背景音
+    
+    // 找出所有已录音的序号，并按顺序排列
+    const indices = Object.keys(recordings).map(Number).sort((a, b) => a - b);
+    
+    const btn = document.querySelector('.btn-play-all');
+    btn.innerText = "⏳ 正在播放回声...";
+    
+    for (let i = 0; i < indices.length; i++) {
+        let idx = indices[i];
+        await playSingleAudioAndWait(idx);
+    }
+    
+    // 播放结束恢复状态
+    bgm.volume = 0.6;
+    btn.innerText = "🎬 播放我的完整回声";
+    isPlayingAll = false;
+}
+
+// 辅助函数：播放单条音频并等待其结束，带有界面高亮效果
+function playSingleAudioAndWait(idx) {
+    return new Promise(resolve => {
+        const audio = new Audio(recordings[idx]);
+        const card = document.getElementById(`line-card-${idx}`);
+        
+        // 播放前高亮卡片
+        if (card) {
+            card.classList.add('playing');
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' }); // 自动滚动到对应台词
+        }
+        
+        audio.play();
+        
+        audio.onended = () => {
+            // 播放结束后移除高亮，稍微停顿 0.6 秒再播放下一句，营造对话感
+            if (card) card.classList.remove('playing');
+            setTimeout(resolve, 600); 
+        };
+    });
+}
+</script>
+</body>
+</html>
